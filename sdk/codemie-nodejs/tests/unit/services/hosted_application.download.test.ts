@@ -6,6 +6,7 @@ import {
   NoLiveVersionError,
   OriginalMissingError,
   ServiceBusyError,
+  ServiceUnavailableError,
   VersionNotDownloadableError,
 } from "../../../src/exceptions/hosted";
 import { HostedApplicationService } from "../../../src/services/hosted_application";
@@ -104,7 +105,7 @@ describe("HostedApplicationService.downloadOriginal", () => {
       const [path, options] = streamMock().mock.calls[0] as [string, Record<string, unknown>];
       expect(path).toBe(`${BASE}/app%201/versions/ver%2F1/original`);
       expect(JSON.stringify(options.headers ?? {})).not.toMatch(/idempotency|x-codemie-client/i);
-      expect(options.timeout).toBe(10_000);
+      expect(options.timeout).toBe(30_000);
     });
 
     it("uses the live route without a version and leaves a bad length undefined", async () => {
@@ -117,6 +118,12 @@ describe("HostedApplicationService.downloadOriginal", () => {
       expect(streamMock().mock.calls[0][0]).toBe(`${BASE}/app-1/original`);
       expect(download.content_length).toBeUndefined();
       expect(download.filename).toBeNull();
+    });
+
+    it("waits 30 seconds for the response by default", async () => {
+      streamMock().mockResolvedValue(reply({ "content-type": "text/html" }));
+      await service.downloadOriginal("app-1");
+      expect(streamMock().mock.calls[0][1].timeout).toBe(30_000);
     });
 
     it("honours connect_timeout as the response timeout", async () => {
@@ -216,6 +223,22 @@ describe("HostedApplicationService.downloadOriginal", () => {
         AccountNotSupportedError,
       );
       expect(getMock()).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("503 refusals", () => {
+    it("maps a 503 without Retry-After to ServiceUnavailableError", async () => {
+      streamMock().mockRejectedValue(hostedFailure("SOMETHING", 503));
+      const err = await service.downloadOriginal("app-1").catch((e) => e);
+      expect(err).toBeInstanceOf(ServiceUnavailableError);
+      expect(err).not.toBeInstanceOf(ServiceBusyError);
+    });
+
+    it("reports a slow DOWNLOADS_BUSY (429) as busy, not as a timeout", async () => {
+      streamMock().mockRejectedValue(hostedFailure("DOWNLOADS_BUSY", 429));
+      const err = await service.downloadOriginal("app-1").catch((e) => e);
+      expect(err).toBeInstanceOf(ServiceBusyError);
+      expect(err.code).toBe("DOWNLOADS_BUSY");
     });
   });
 
