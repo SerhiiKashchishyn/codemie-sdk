@@ -356,6 +356,7 @@ from .exceptions import (
     NotManagerError,
     VersionNotDownloadableError,
     NoLiveVersionError,
+    OriginalMissingError,
     hosted_error_from,
 )
 from .models.scheduler import (
@@ -661,6 +662,7 @@ __all__ = [
     "NotManagerError",
     "VersionNotDownloadableError",
     "NoLiveVersionError",
+    "OriginalMissingError",
     "hosted_error_from",
     "SchedulerLastRun",
     "SchedulerListItem",

@@ -10,6 +10,7 @@ import {
   InvalidRequestError,
   NoLiveVersionError,
   NotManagerError,
+  OriginalMissingError,
   RequestRejectedError,
   RevisionConflictError,
   RevisionRequiredError,
@@ -40,6 +41,9 @@ describe("toHostedError", () => {
     ["ACCOUNT_NOT_SUPPORTED", 403, AccountNotSupportedError],
     ["AUTHENTICATION_REQUIRED", 401, AuthenticationRequiredError],
     ["NOT_FOUND", 404, HostedAppNotFoundError],
+    ["NO_LIVE_VERSION", 404, NoLiveVersionError],
+    ["VERSION_NOT_DOWNLOADABLE", 404, VersionNotDownloadableError],
+    ["ORIGINAL_MISSING", 404, OriginalMissingError],
     ["VALIDATION_IMMUTABLE", 409, VersionStateError],
     ["UPLOAD_TOO_LARGE", 413, UploadTooLargeError],
     ["CSRF_REJECTED", 403, RequestRejectedError],
@@ -56,6 +60,7 @@ describe("toHostedError", () => {
     expect(err.code).toBe(code);
     expect(err.message).toBe(`backend says ${code}`);
     expect(err.statusCode).toBe(status);
+    expect(err.name).toBe(cls.name);
   });
 
   it("exposes fields on INVALID_REQUEST", () => {
@@ -98,6 +103,7 @@ describe("toHostedError", () => {
     expect(new NotManagerError("x")).toBeInstanceOf(NotFoundError);
     expect(new VersionNotDownloadableError("x")).toBeInstanceOf(HostedAppNotFoundError);
     expect(new NoLiveVersionError("x")).toBeInstanceOf(HostedAppNotFoundError);
+    expect(new OriginalMissingError("x")).toBeInstanceOf(HostedAppNotFoundError);
     expect(new HostedAppError("m", { code: "LIMITS_UNAVAILABLE" }).code).toBe("LIMITS_UNAVAILABLE");
   });
 });

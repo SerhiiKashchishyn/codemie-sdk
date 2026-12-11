@@ -42,6 +42,7 @@ from codemie_sdk.exceptions import (
     NoLiveVersionError,
     NotFoundError,
     NotManagerError,
+    OriginalMissingError,
     RequestRejectedError,
     RevisionConflictError,
     RevisionRequiredError,
@@ -175,6 +176,9 @@ _TABLE = [
     ("ACCOUNT_NOT_SUPPORTED", 403, AccountNotSupportedError),
     ("AUTHENTICATION_REQUIRED", 401, AuthenticationRequiredError),
     ("NOT_FOUND", 404, HostedAppNotFoundError),
+    ("NO_LIVE_VERSION", 404, NoLiveVersionError),
+    ("VERSION_NOT_DOWNLOADABLE", 404, VersionNotDownloadableError),
+    ("ORIGINAL_MISSING", 404, OriginalMissingError),
     ("VALIDATION_IMMUTABLE", 409, VersionStateError),
     ("UPLOAD_TOO_LARGE", 413, UploadTooLargeError),
     ("COVER_TOO_LARGE", 413, UploadTooLargeError),
@@ -288,6 +292,7 @@ def test_local_errors_need_no_response():
     assert isinstance(local[3], NotFoundError)
     assert issubclass(VersionNotDownloadableError, HostedAppNotFoundError)
     assert issubclass(NoLiveVersionError, HostedAppNotFoundError)
+    assert issubclass(OriginalMissingError, HostedAppNotFoundError)
 
 
 def test_share_with_users_raises_feature_disabled(service):
@@ -335,7 +340,7 @@ def test_the_hosted_errors_are_exported_from_the_package():
         if inspect.isclass(value) and issubclass(value, HostedAppError)
     } | {"hosted_error_from"}
 
-    assert len(names) == 19
+    assert len(names) == 20
     assert names <= set(codemie_sdk.__all__)
     assert all(getattr(codemie_sdk, n) is getattr(sdk_exceptions, n) for n in names)
 

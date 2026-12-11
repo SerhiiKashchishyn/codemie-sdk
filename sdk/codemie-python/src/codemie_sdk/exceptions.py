@@ -224,6 +224,10 @@ class NoLiveVersionError(HostedAppNotFoundError):
     """The application has no live version."""
 
 
+class OriginalMissingError(HostedAppNotFoundError):
+    """The original artifact of the version is missing from storage."""
+
+
 _HOSTED_ERRORS_BY_CODE: dict[str, type[HostedAppError]] = {
     "REVISION_CONFLICT": RevisionConflictError,
     "PRECONDITION_REQUIRED": RevisionRequiredError,
@@ -235,6 +239,9 @@ _HOSTED_ERRORS_BY_CODE: dict[str, type[HostedAppError]] = {
     "ACCOUNT_NOT_SUPPORTED": AccountNotSupportedError,
     "AUTHENTICATION_REQUIRED": AuthenticationRequiredError,
     "NOT_FOUND": HostedAppNotFoundError,
+    "NO_LIVE_VERSION": NoLiveVersionError,
+    "VERSION_NOT_DOWNLOADABLE": VersionNotDownloadableError,
+    "ORIGINAL_MISSING": OriginalMissingError,
     "VALIDATION_IMMUTABLE": VersionStateError,
     "UPLOAD_TOO_LARGE": UploadTooLargeError,
     "COVER_TOO_LARGE": UploadTooLargeError,

@@ -239,6 +239,14 @@ export class NoLiveVersionError extends HostedAppNotFoundError {
   }
 }
 
+/** Download: the original artifact is missing from storage. */
+export class OriginalMissingError extends HostedAppNotFoundError {
+  constructor(message: string, options: HostedErrorOptions = {}) {
+    super(message, options);
+    this.name = "OriginalMissingError";
+  }
+}
+
 /** Any hosted error: `HostedAppError` or a not-found kind, which extends `NotFoundError` instead. */
 export type AnyHostedError = HostedAppError | HostedAppNotFoundError;
 
@@ -255,6 +263,9 @@ const CODE_TABLE: Record<string, HostedErrorFactory> = {
   ACCOUNT_NOT_SUPPORTED: (m, o) => new AccountNotSupportedError(m, o),
   AUTHENTICATION_REQUIRED: (m, o) => new AuthenticationRequiredError(m, o),
   NOT_FOUND: (m, o) => new HostedAppNotFoundError(m, o),
+  NO_LIVE_VERSION: (m, o) => new NoLiveVersionError(m, o),
+  VERSION_NOT_DOWNLOADABLE: (m, o) => new VersionNotDownloadableError(m, o),
+  ORIGINAL_MISSING: (m, o) => new OriginalMissingError(m, o),
   VALIDATION_IMMUTABLE: (m, o) => new VersionStateError(m, o),
   UPLOAD_TOO_LARGE: (m, o) => new UploadTooLargeError(m, o),
   CSRF_REJECTED: (m, o) => new RequestRejectedError(m, o),
