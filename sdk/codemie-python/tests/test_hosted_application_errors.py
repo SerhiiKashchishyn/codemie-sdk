@@ -47,6 +47,7 @@ from codemie_sdk.exceptions import (
     RevisionConflictError,
     RevisionRequiredError,
     ServiceBusyError,
+    ServiceUnavailableError,
     UnsupportedArtifactError,
     UploadTooLargeError,
     ValidationTimeoutError,
@@ -214,12 +215,41 @@ def test_busy_answers_carry_the_retry_after_seconds():
     busy = hosted_error_from(
         _failure(429, "DOWNLOADS_BUSY", headers={"Retry-After": "5"})
     )
-    unnamed = hosted_error_from(_answer(None, 503))
+    bare_429 = hosted_error_from(_answer(None, 429))
 
     assert isinstance(busy, ServiceBusyError)
     assert busy.retry_after == 5
-    assert type(unnamed) is ServiceBusyError
-    assert unnamed.retry_after is None
+    assert type(bare_429) is ServiceBusyError
+    assert bare_429.retry_after is None
+
+
+def test_a_503_with_retry_after_is_busy():
+    error = hosted_error_from(_answer(None, 503, {"Retry-After": "5"}))
+
+    assert type(error) is ServiceBusyError
+    assert error.retry_after == 5
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [None, {"retry-after": "x"}, {"Retry-After": "soon"}, {"Retry-After": ""}],
+)
+def test_a_503_without_a_usable_retry_after_is_unavailable_not_busy(headers):
+    error = hosted_error_from(_answer(None, 503, headers))
+
+    assert type(error) is ServiceUnavailableError
+    assert not isinstance(error, ServiceBusyError)
+    assert isinstance(error, HostedAppError)
+    assert error.retry_after is None
+    assert error.status_code == 503
+
+
+@pytest.mark.parametrize("code", ["STORAGE_UNAVAILABLE", "CONTENT_UNAVAILABLE"])
+def test_a_coded_503_without_retry_after_stays_busy(code):
+    error = hosted_error_from(_failure(503, code))
+
+    assert type(error) is ServiceBusyError
+    assert error.retry_after is None
 
 
 @pytest.mark.parametrize(
@@ -340,7 +370,7 @@ def test_the_hosted_errors_are_exported_from_the_package():
         if inspect.isclass(value) and issubclass(value, HostedAppError)
     } | {"hosted_error_from"}
 
-    assert len(names) == 20
+    assert len(names) == 21
     assert names <= set(codemie_sdk.__all__)
     assert all(getattr(codemie_sdk, n) is getattr(sdk_exceptions, n) for n in names)
 

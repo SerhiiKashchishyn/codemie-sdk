@@ -136,7 +136,7 @@ def _require_if_match_with_key(
 def _is_passing_read_failure(error: BaseException) -> bool:
     """True for a read worth repeating while a wait lasts.
 
-    A busy service (429/503), a gateway error (502/504), or no answer at all (a dropped
+    A busy service (429, or 503 with ``Retry-After``), a gateway error (502/504), or no answer at all (a dropped
     connection or a timeout, which ``requests`` raises as itself).
     """
     if isinstance(error, ServiceBusyError):
@@ -1029,7 +1029,7 @@ class HostedApplicationService:
         code and fewer than 3 retries. The validation report is read for
         ``awaiting_configuration``, ``failed`` and ``rejected``. Each read waits for the server
         at most 30 seconds and never past the deadline. Until the deadline, a read that fails in
-        passing is repeated after ``interval``: a busy service (429/503, after the larger of
+        passing is repeated after ``interval``: a busy service (429, or 503 with ``Retry-After``, after the larger of
         ``interval`` and its ``Retry-After``), a gateway error (502/504), or no answer at all (a
         dropped connection or a timeout). A missing version and every other error propagate.
 
